@@ -241,13 +241,24 @@ function bell(f,delay,vol){
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len);
     o.connect(g).connect(lp);o.start(t);o.stop(t+len+.05)});
 }
-// Ноты пентатоники — любые две звучат вместе приятно
-const NOTES=[523.25,587.33,659.25,783.99,880,1046.5];
-let noteI=0;
-// Открытие карточки: первая карточка — нота, вторая — на ступень выше
-function crunch(second){
+// Открытие карточки: мягкий снейр в духе драм-машины 808
+// (два коротких тона «тела» + отфильтрованный шум «пружин»)
+function crunch(){
   if(!S.sound)return;
-  try{noteI=second?Math.min(noteI+1,NOTES.length-1):Math.random()*4|0;bell(NOTES[noteI],0,.075)}catch(e){}
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const t=ac.currentTime+.01,out=ac.createGain(),lp=ac.createBiquadFilter();
+    out.gain.value=.55;lp.type='lowpass';lp.frequency.value=7000;lp.connect(out).connect(ac.destination);
+    [[185,.22,.11],[330,.12,.07]].forEach(([f,v,len])=>{
+      const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';
+      o.frequency.setValueAtTime(f*1.25,t);o.frequency.exponentialRampToValueAtTime(f,t+.02);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+      o.connect(g).connect(lp);o.start(t);o.stop(t+len+.02)});
+    const d=.2,n=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),ch=b.getChannelData(0);
+    for(let k=0;k<n;k++)ch[k]=Math.random()*2-1;
+    const src=ac.createBufferSource(),hp=ac.createBiquadFilter(),g=ac.createGain();
+    src.buffer=b;hp.type='highpass';hp.frequency.value=1800;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.17);
+    src.connect(hp).connect(g).connect(lp);src.start(t);src.stop(t+d)}catch(e){}
 }
 // Закрытие несовпавшей пары: две тихие ноты вниз
 function swish(){
@@ -282,7 +293,7 @@ function newRound(){
 function flip(btn){
   if(lock||btn.classList.contains('open'))return;
   const c=deck[btn.dataset.i];
-  btn.classList.add('open');btn.setAttribute('aria-label',c.n);crunch(!!first);
+  btn.classList.add('open');btn.setAttribute('aria-label',c.n);crunch();
   if(!first){first=btn;return}
   const a=first,ca=deck[a.dataset.i];first=null;
   if(ca.k===c.k){
