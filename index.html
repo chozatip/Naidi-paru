@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Найди пару</title>
-<meta name="claude:search" content="Спокойная детская игра на память «Найди пару»: ребёнок открывает карточки и ищет две одинаковые картинки. Мягкие пастельные цвета, медленные анимации, крупные карточки для пальцев. Каждые пять пройденных игр карточек становится больше, от 4 до 16. Похожа на классическое «Мемори».">
+<meta name="claude:search" content="Спокойная детская игра на память «Найди пару»: ребёнок открывает карточки и ищет две одинаковые картинки. Мягкие пастельные цвета, медленные анимации, крупные карточки. После каждой игры радуется случайный зверёк, а каждые пять игр карточек становится больше, от 4 до 16, с праздничной анимацией. Похожа на классическое «Мемори».">
 <meta name="theme-color" content="#f4eee6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -27,10 +27,11 @@ display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-are
 user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--back);outline-offset:3px}
-header{display:flex;align-items:center;gap:12px;padding:12px 16px 4px}
-h1{margin:0;font-size:clamp(22px,5vw,30px);font-weight:800;line-height:1.05;flex:1;white-space:nowrap}
-.prog{flex-wrap:wrap;justify-content:flex-end}
-.prog{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:15px}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t g" "p g";column-gap:12px;row-gap:4px;align-items:center;padding:12px 16px 4px}
+h1{grid-area:t;margin:0;font-size:clamp(24px,6vw,30px);font-weight:800;line-height:1.05;white-space:nowrap}
+.prog{grid-area:p;display:flex;align-items:center;gap:10px;color:var(--soft);font-size:15px;white-space:nowrap}
+#gear{grid-area:g}
+@media(min-width:640px){header{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"t p g"}}
 .dots{display:flex;gap:6px}
 .dots i{width:14px;height:14px;border-radius:50%;background:var(--dot);transition:background 1.2s ease}
 .dots i.on{background:var(--ok)}
@@ -58,8 +59,30 @@ box-shadow:0 3px 0 light-dark(#b2a8cc,#585072)}
 .box .dots{justify-content:center;margin-bottom:20px}
 .box .dots i{width:20px;height:20px}
 .big{border:0;border-radius:20px;background:var(--btn);color:#2f3a31;font-size:22px;font-weight:800;padding:16px 36px;min-height:60px}
-#sun{width:96px;height:96px;animation:float 6s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-6px)}}
+/* Радующийся зверёк */
+.pet{position:relative;width:140px;height:140px;margin:-8px auto 0}
+#pet{width:100%;height:100%;transform-origin:50% 88%}
+#pet.hop{animation:hop 1.1s ease-in-out 3,sway 3.2s ease-in-out 3.4s infinite}
+#pet.twirl{animation:twirl 1.8s ease-in-out 2,sway 3.2s ease-in-out 3.8s infinite}
+@keyframes hop{0%,100%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(1.07,.93)}45%{transform:translateY(-24px) scale(.96,1.04)}75%{transform:translateY(0) scale(1.05,.95)}}
+@keyframes twirl{0%{transform:translateY(0) rotate(0)}15%{transform:scale(1.08,.92)}50%{transform:translateY(-30px) rotate(180deg) scale(1.1)}85%{transform:translateY(0) rotate(360deg) scale(1)}100%{transform:rotate(360deg)}}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.hearts i{position:absolute;left:calc(50% - 10px);top:30%;width:20px;height:20px;opacity:0;animation:up 3.2s ease-out var(--d) forwards}
+.hearts svg{width:100%;height:100%}
+@keyframes up{0%{opacity:0;transform:translate(0,0) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translate(var(--x),-100px) scale(1.1)}}
+/* Новый уровень */
+.minis{display:none;flex-wrap:wrap;justify-content:center;gap:7px;max-width:250px;margin:0 auto 18px}
+#win.lvl .minis{display:flex}
+.minis i{width:24px;height:30px;border-radius:7px;background:var(--back);box-shadow:0 2px 0 light-dark(#b2a8cc,#585072)}
+.minis i.new{background:var(--ok);box-shadow:0 2px 0 light-dark(#93b88a,#5e8558);animation:pop 1s cubic-bezier(.3,1.6,.5,1) var(--d) both}
+@keyframes pop{0%{transform:scale(0) rotate(-25deg);opacity:0}100%{transform:scale(1);opacity:1}}
+#win.lvl .box{animation:glow 2.4s ease-in-out 1}
+@keyframes glow{0%{transform:scale(.9);opacity:0}40%{transform:scale(1.03);opacity:1}100%{transform:scale(1)}}
+#win.lvl h2{color:light-dark(#6f9a66,#a6d39c)}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#confetti i{position:absolute;top:-24px;width:12px;height:16px;border-radius:4px;opacity:.9;animation:fall var(--t) cubic-bezier(.3,.2,.6,1) var(--d) forwards}
+#confetti i.c{border-radius:50%;width:13px;height:13px}
+@keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--dx),calc(100vh + 40px)) rotate(var(--r))}}
 #menu{position:fixed;inset:0;background:light-dark(#4f485833,#00000066);display:none;align-items:flex-end;justify-content:center;padding:16px}
 #menu.show{display:flex}
 #menu .box{text-align:start;width:min(460px,100%)}
@@ -84,14 +107,16 @@ box-shadow:0 3px 0 light-dark(#b2a8cc,#585072)}
 
 <div id="win" aria-live="polite">
   <div class="box">
-    <svg id="sun" viewBox="0 0 100 100"></svg>
+    <div class="pet"><svg id="pet" viewBox="0 0 100 100" stroke="#6b6378" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"></svg><span class="hearts" id="hearts"></span></div>
     <h2 id="wt">Молодец!</h2>
     <p id="wp"></p>
+    <div class="minis" id="minis"></div>
     <div class="dots" id="wdots"></div>
     <button class="big" id="again">Ещё раз</button>
   </div>
 </div>
 
+<div id="confetti" aria-hidden="true"></div>
 <div id="menu">
   <div class="box" role="dialog" aria-label="Настройки">
     <h3>Картинки</h3>
@@ -243,13 +268,38 @@ function win(){
   const before=pairsFor(S.wins);
   S.wins++;save();
   const after=pairsFor(S.wins);
-  tone([523,659,784]);
-  if(after>before){$('wt').textContent='Ура!';$('wp').textContent=`Теперь будет ${after*2} карточ${after*2<5?'ки':'ек'}.`;$('wdots').innerHTML=after>=MAX?'':dotsHTML(0)}
+  const up=after>before;
+  celebrate(up,before,after);
+  tone(up?[523,659,784,1047]:[523,659,784]);
+  if(up){$('wt').textContent=after>=MAX?'Ты чемпион!':'Новый уровень!';$('wp').textContent=after>=MAX?'Теперь самые сложные 16 карточек!':`Ты так здорово играешь! Теперь ${after*2} карточ${after*2<5?'ки':'ек'}.`;$('wdots').innerHTML=after>=MAX?'':dotsHTML(0)}
   else if(maxed(S.wins)){$('wt').textContent='Молодец!';$('wp').textContent='Все пары найдены.';$('wdots').innerHTML=''}
   else{const left=PER-S.wins%PER;$('wt').textContent='Молодец!';
     $('wp').textContent=`Ещё ${left} ${left===1?'игра':left<5?'игры':'игр'} — и карточек станет больше.`;$('wdots').innerHTML=dotsHTML(S.wins%PER)}
   header();
   $('win').classList.add('show');setTimeout(()=>$('again').focus(),300);
+}
+
+// Радость после игры
+const HAPPY={
+ 'Котик':`<circle cx="33" cy="61" r="4.5" fill="${C.rose}" stroke="none" opacity=".7"/><circle cx="67" cy="61" r="4.5" fill="${C.rose}" stroke="none" opacity=".7"/><path d="M44 70 Q50 76 56 70" fill="none"/>`,
+ 'Рыбка':`<path d="M18 56 Q22 60 27 57" fill="none" stroke-width="2"/>`,
+ 'Цыплёнок':`<circle cx="60" cy="58" r="4" fill="${C.rose}" stroke="none" opacity=".7"/>`,
+ 'Улитка':`<path d="M18 61 Q22 65 27 61" fill="none" stroke-width="2"/>`,
+ 'Черепаха':`<path d="M82 60 Q86 64 90 59" fill="none" stroke-width="2"/>`,
+ 'Божья коровка':`<circle cx="44" cy="29" r="2.6" fill="${C.cream}" stroke="none"/><circle cx="56" cy="29" r="2.6" fill="${C.cream}" stroke="none"/>`,
+ 'Зайка':`<circle cx="36" cy="66" r="4.5" fill="${C.rose}" stroke="none" opacity=".7"/><circle cx="64" cy="66" r="4.5" fill="${C.rose}" stroke="none" opacity=".7"/><path d="M45 72 Q50 77 55 72" fill="none"/>`,
+ 'Мишка':`<circle cx="31" cy="58" r="4.5" fill="${C.rose}" stroke="none" opacity=".7"/><circle cx="69" cy="58" r="4.5" fill="${C.rose}" stroke="none" opacity=".7"/><path d="M45 67 Q50 72 55 67" fill="none"/>`};
+const HEART=`<svg viewBox="0 0 100 100"><path d="M50 86 C18 64 8 42 24 28 C36 18 47 25 50 34 C53 25 64 18 76 28 C92 42 82 64 50 86Z" fill="${C.rose}"/></svg>`;
+const SOFT=[C.coral,C.peach,C.butter,C.sage,C.mint,C.sky,C.lav,C.rose];
+let lastPet=-1;
+function celebrate(up,before,after){
+  const pets=CATS[2].items;let i;do{i=Math.random()*pets.length|0}while(i===lastPet&&pets.length>1);lastPet=i;
+  const pet=$('pet');pet.innerHTML=pets[i][1]+(HAPPY[pets[i][0]]||'');
+  pet.classList.remove('hop','twirl');void pet.getBoundingClientRect();pet.classList.add(up?'twirl':'hop');
+  $('hearts').innerHTML=Array.from({length:up?7:4},(_,k)=>`<i style="--d:${(.4+k*.45).toFixed(2)}s;--x:${Math.round((Math.random()-.5)*110)}px">${HEART}</i>`).join('');
+  $('win').classList.toggle('lvl',up);
+  $('minis').innerHTML=up?Array.from({length:after*2},(_,k)=>k<before*2?'<i></i>':`<i class="new" style="--d:${(1+(k-before*2)*.45).toFixed(2)}s"></i>`).join(''):'';
+  $('confetti').innerHTML=up?Array.from({length:36},(_,k)=>`<i class="${k%3?'':'c'}" style="left:${(Math.random()*100).toFixed(1)}%;background:${SOFT[k%SOFT.length]};--t:${(4+Math.random()*3).toFixed(1)}s;--d:${(Math.random()*2.5).toFixed(2)}s;--dx:${Math.round((Math.random()-.5)*160)}px;--r:${Math.round((Math.random()-.5)*720)}deg"></i>`).join(''):'';
 }
 
 // Размер карточек под экран
@@ -266,7 +316,7 @@ function fit(){
 const ro=new ResizeObserver(fit);ro.observe(board.parentElement);
 
 board.addEventListener('click',e=>{const b=e.target.closest('.card');if(b)flip(b)});
-$('again').addEventListener('click',()=>{$('win').classList.remove('show');setTimeout(newRound,400)});
+$('again').addEventListener('click',()=>{$('win').classList.remove('show');$('confetti').innerHTML='';setTimeout(newRound,400)});
 
 // ---------- Настройки ----------
 function menu(){
@@ -292,8 +342,6 @@ $('reset').addEventListener('click',e=>{
 });
 
 // Картинка в окне победы
-$('sun').innerHTML=CATS[3].items[0][1];
-$('sun').setAttribute('stroke','#6b6378');$('sun').setAttribute('stroke-width','2.6');$('sun').setAttribute('stroke-linecap','round');
 
 newRound();
 
