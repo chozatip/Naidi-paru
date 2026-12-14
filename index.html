@@ -226,32 +226,29 @@ const maxed=w=>pairsFor(w)>=MAX;
 
 // ---------- Тихий звук ----------
 let ac;
-// Пара найдена / победа — короткая дробь, каждый удар чуть выше
-function tone(freqs){play(()=>freqs.forEach((f,k)=>snare(k*.13,.8,1+k*.08)))}
-
-// Все звуки игры — мягкий снейр в духе драм-машины 808
-// (два коротких тона «тела» + отфильтрованный шум «пружин»)
-function snare(delay=0,vol=1,pitch=1){
-  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
-  const t=ac.currentTime+.01+delay,out=ac.createGain(),lp=ac.createBiquadFilter();
-  out.gain.value=.55*vol;lp.type='lowpass';lp.frequency.value=7000;lp.connect(out).connect(ac.destination);
-  [[185,.22,.11],[330,.12,.07]].forEach(([f,v,len])=>{
-    const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';f*=pitch;
-    o.frequency.setValueAtTime(f*1.25,t);o.frequency.exponentialRampToValueAtTime(f,t+.02);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+len);
-    o.connect(g).connect(lp);o.start(t);o.stop(t+len+.02)});
-  const d=.2,n=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),ch=b.getChannelData(0);
-  for(let k=0;k<n;k++)ch[k]=Math.random()*2-1;
-  const src=ac.createBufferSource(),hp=ac.createBiquadFilter(),g=ac.createGain();
-  src.buffer=b;hp.type='highpass';hp.frequency.value=1800;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.17);
-  src.connect(hp).connect(g).connect(lp);src.start(t);src.stop(t+d);
+function tone(freqs){
+  if(!S.sound)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.18;
+      o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.06);g.gain.exponentialRampToValueAtTime(.0001,t+.9);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1)})}catch(e){}
 }
-const play=f=>{if(!S.sound)return;try{f()}catch(e){}};
-// Открытие карточки — один удар
-function crunch(){play(()=>snare())}
-// Несовпавшая пара закрывается — тише и чуть ниже
-function swish(){play(()=>snare(0,.55,.85))}
+
+// Мягкий «шорох» переворота карточки
+function swish(back){
+  if(!S.sound)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const t=ac.currentTime,d=.32,n=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),ch=n.getChannelData(0);
+    for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
+    const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+    src.buffer=n;f.type='bandpass';f.Q.value=1.2;
+    f.frequency.setValueAtTime(back?1400:700,t);f.frequency.exponentialRampToValueAtTime(back?600:1600,t+d);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(back?.05:.09,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    src.connect(f).connect(g).connect(ac.destination);src.start(t);src.stop(t+d);
+    const o=ac.createOscillator(),og=ac.createGain();o.type='sine';o.frequency.value=back?330:440;
+    og.gain.setValueAtTime(0,t+.12);og.gain.linearRampToValueAtTime(back?.015:.03,t+.16);og.gain.exponentialRampToValueAtTime(.0001,t+.5);
+    o.connect(og).connect(ac.destination);o.start(t+.12);o.stop(t+.55)}catch(e){}
+}
 
 // ---------- Игра ----------
 const $=id=>document.getElementById(id);
@@ -280,7 +277,7 @@ function newRound(){
 function flip(btn){
   if(lock||btn.classList.contains('open'))return;
   const c=deck[btn.dataset.i];
-  btn.classList.add('open');btn.setAttribute('aria-label',c.n);crunch();
+  btn.classList.add('open');btn.setAttribute('aria-label',c.n);swish();
   if(!first){first=btn;return}
   const a=first,ca=deck[a.dataset.i];first=null;
   if(ca.k===c.k){
@@ -289,7 +286,7 @@ function flip(btn){
       if(found===deck.length/2)setTimeout(win,1100)},Math.round(sp().f*900));
   }else{
     lock=true;
-    setTimeout(()=>{a.classList.remove('open');btn.classList.remove('open');swish();
+    setTimeout(()=>{a.classList.remove('open');btn.classList.remove('open');swish(true);
       a.setAttribute('aria-label','Закрытая карточка');btn.setAttribute('aria-label','Закрытая карточка');
       setTimeout(()=>lock=false,Math.round(sp().f*700))},sp().w);
   }
@@ -384,7 +381,7 @@ $('menu').addEventListener('click',e=>{
   if(e.target.id==='menu')return closeMenu();
   const c=e.target.closest('[data-c]'),s=e.target.closest('[data-s]');
   if(c){if(S.cat!==c.dataset.c){S.cat=c.dataset.c;catChanged=true;save()}menu()}
-  if(s){S.sound=s.dataset.s==='true';save();menu();crunch()}
+  if(s){S.sound=s.dataset.s==='true';save();menu();swish()}
 });
 $('speed').addEventListener('input',e=>{S.speed=+e.target.value;save();applySpeed()});
 $('reset').addEventListener('click',e=>{
