@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.chozatip.naidiparu'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'io.github.chozatip.naidiparu'
+        minSdk 24
+        targetSdk 34
+        // Номер версии задаёт сборка на GitHub (номер запуска), чтобы обновления ставились поверх
+        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+        versionName "1." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+
+    // Постоянный ключ подписи: обновления ставятся поверх, прогресс ребёнка сохраняется
+    signingConfigs {
+        app {
+            storeFile file('naidi-paru.keystore')
+            storePassword 'naidiparu'
+            keyAlias 'naidiparu'
+            keyPassword 'naidiparu'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.app
+        }
+        debug {
+            signingConfig signingConfigs.app
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

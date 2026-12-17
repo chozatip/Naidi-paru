@@ -1,0 +1,48 @@
+name: Сборка APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Положить игру внутрь приложения
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp index.html manifest.webmanifest icon.svg icon-192.png icon-512.png android/app/src/main/assets/www/
+
+      - name: Собрать
+        working-directory: android
+        run: gradle assembleRelease --no-daemon
+
+      - name: Переименовать
+        run: cp android/app/build/outputs/apk/release/app-release.apk naidi-paru.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: naidi-paru-apk
+          path: naidi-paru.apk
+
+      - name: Выложить в релиз «apk»
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk naidi-paru.apk --title "Найди пару — Android" --notes "Последняя сборка APK (версия 1.${{ github.run_number }}). Скачайте naidi-paru.apk на телефоне и установите."
